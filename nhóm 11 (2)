@@ -1,0 +1,54 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+# 1. Đọc dữ liệu
+try:
+    df = pd.read_csv('financial_anomaly_data.csv')
+    df['Timestamp'] = pd.to_datetime(df['Timestamp'], dayfirst=True, errors='coerce')
+    print("Đã tải dữ liệu thành công!\n")
+except FileNotFoundError:
+    print("Lỗi: Không tìm thấy file CSV. Hãy kiểm tra lại tên file.")
+# --- PHẦN 1: PHÂN TÍCH THỐNG KÊ ---
+print("--- Thống kê mô tả số tiền giao dịch ---")
+print(df['Amount'].describe())
+
+# --- PHẦN 2: TRỰC QUAN HÓA (VẼ BIỂU ĐỒ) ---
+# Thiết lập giao diện biểu đồ
+sns.set_theme(style="whitegrid")
+plt.figure(figsize=(15, 10))
+
+# Biểu đồ 1: Phân bổ số tiền giao dịch (Histogram)
+plt.subplot(2, 2, 1)
+sns.histplot(df['Amount'], kde=True, color='blue')
+plt.title('Phân bổ số tiền giao dịch')
+# Biểu đồ 2: So sánh số tiền theo loại giao dịch (Boxplot)
+# Giúp phát hiện các điểm bất thường (anomalies) là các chấm nằm ngoài râu biểu đồ
+plt.subplot(2, 2, 2)
+sns.boxplot(x='TransactionType', y='Amount', data=df, palette='Set2')
+plt.title('Phát hiện bất thường theo Loại giao dịch')
+
+# Biểu đồ 3: Tổng số tiền theo Địa điểm (Barplot)
+plt.subplot(2, 2, 3)
+location_sum = df.groupby('Location')['Amount'].sum().sort_values(ascending=False)
+sns.barplot(x=location_sum.index, y=location_sum.values, palette='viridis')
+plt.title('Tổng dòng tiền theo Thành phố')
+plt.xticks(rotation=45)
+
+# Biểu đồ 4: Số lượng giao dịch theo Merchant
+plt.subplot(2, 2, 4)
+sns.countplot(y='Merchant', data=df, order=df['Merchant'].value_counts().index, palette='magma')
+plt.title('Số lượng giao dịch tại các Merchant')
+
+plt.tight_layout()
+plt.show()
+
+# --- PHẦN 3: ĐÁNH GIÁ CỤ THỂ ---
+mean_val = df['Amount'].mean()
+max_val = df['Amount'].max()
+top_location = location_sum.idxmax()
+
+print(f"\n--- ĐÁNH GIÁ KẾT QUẢ ---")
+print(f"1. Giao dịch trung bình khoảng: {mean_val:,.2f}")
+print(f"2. Giao dịch cao nhất ghi nhận: {max_val:,.2f}")
+print(f"3. Thành phố có hoạt động tài chính mạnh nhất: {top_location}")
+print(f"4. Dựa vào Boxplot, các chấm nằm phía trên cùng của mỗi cột chính là các giao dịch bất thường cần kiểm tra.")
